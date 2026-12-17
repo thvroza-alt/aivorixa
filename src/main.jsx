@@ -4,11 +4,13 @@ import App from "./App.jsx";
 import "./index.css";
 import Dashboard from "./Dashboard.jsx";
 import Auth from "./Auth.jsx";
-import { supabase } from "./supabase.js";
+import ResetPassword from "./ResetPassword.jsx";
+import { supabase, isRecovery, setRecovery, linkError } from "./supabase.js";
 
 function Root() {
   const [hash, setHash] = useState(window.location.hash);
   const [session, setSession] = useState(supabase ? undefined : null);
+  const [resetting, setResetting] = useState(isRecovery());
 
   useEffect(() => {
     const update = () => {
@@ -21,7 +23,13 @@ function Root() {
 
   useEffect(() => {
     if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setRecovery(true);
+        setResetting(true);
+      }
+      setSession(next);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -29,6 +37,17 @@ function Root() {
     await supabase.auth.signOut({ scope: "local" });
     window.location.hash = "#login";
   };
+
+  const finishReset = () => {
+    setRecovery(false);
+    setResetting(false);
+    window.location.hash = "#login";
+  };
+
+  // Must come first, so a recovery link never opens the dashboard
+  if (resetting && supabase) {
+    return <ResetPassword session={linkError ? null : session} onFinish={finishReset} />;
+  }
 
   if (["#dashboard", "#login", "#signup"].includes(hash)) {
     if (session === undefined) return <p style={{ padding: 20 }}>Loading...</p>;
