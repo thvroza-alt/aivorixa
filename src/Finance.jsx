@@ -1,56 +1,23 @@
 import { useEffect, useState } from "react";
+import { supabase } from "./supabase.js";
 import "./Brands.css";
 import "./Creators.css";
 import "./Finance.css";
 
-const KEY = "aivorixa-transactions";
 const categories = {
   Income: ["Brand payment", "Other income"],
   Expense: ["Creator payment", "Advertising", "Salaries", "Office", "Software", "Other"],
 };
 const empty = { title: "", type: "Income", category: "", amount: "", date: "" };
 
-// DEMO DATA: not real money
-const rows = [
-  ["2026-07-10", "Income", "Brand payment", "Demo Brand A campaign", 220000],
-  ["2026-07-18", "Expense", "Creator payment", "Creator fees", 70000],
-  ["2026-07-28", "Expense", "Salaries", "Team salaries", 80000],
-  ["2026-08-10", "Income", "Brand payment", "Demo Brand B campaign", 260000],
-  ["2026-08-18", "Expense", "Creator payment", "Creator fees", 85000],
-  ["2026-08-28", "Expense", "Salaries", "Team salaries", 85000],
-  ["2026-09-10", "Income", "Brand payment", "Demo Brand C campaign", 240000],
-  ["2026-09-18", "Expense", "Creator payment", "Creator fees", 75000],
-  ["2026-09-28", "Expense", "Salaries", "Team salaries", 85000],
-  ["2026-10-10", "Income", "Brand payment", "Demo Brand D campaign", 310000],
-  ["2026-10-18", "Expense", "Creator payment", "Creator fees", 100000],
-  ["2026-10-28", "Expense", "Salaries", "Team salaries", 90000],
-  ["2026-11-10", "Income", "Brand payment", "Demo Brand A campaign", 360000],
-  ["2026-11-18", "Expense", "Creator payment", "Creator fees", 125000],
-  ["2026-11-28", "Expense", "Salaries", "Team salaries", 95000],
-  ["2026-12-02", "Income", "Brand payment", "Demo Brand C campaign", 205000],
-  ["2026-12-03", "Expense", "Salaries", "Team salaries", 150000],
-  ["2026-12-05", "Income", "Brand payment", "Payment from Demo Brand B", 85000],
-  ["2026-12-08", "Expense", "Office", "Office rent", 47000],
-  ["2026-12-09", "Expense", "Advertising", "Ad spend", 18000],
-  ["2026-12-12", "Expense", "Creator payment", "Creator fee: Demo Creator 1", 35000],
-  ["2026-12-15", "Income", "Brand payment", "Payment from Demo Brand A", 120000],
-];
-const demo = rows.map(([date, type, category, title, amount], i) => ({ id: i + 1, date, type, category, title, amount: String(amount) }));
-
-function load() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    return Array.isArray(saved) ? saved : demo;
-  } catch {
-    return demo;
-  }
-}
-
 const money = (n) => (n < 0 ? "−" : "") + "৳" + Math.abs(n).toLocaleString("en-IN");
 const total = (list, type) => list.filter((t) => t.type === type).reduce((s, t) => s + Number(t.amount), 0);
 
 export default function Finance() {
-  const [items, setItems] = useState(load);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const [search, setSearch] = useState("");
   const [type, setType] = useState("All");
   const [category, setCategory] = useState("All");
@@ -59,16 +26,21 @@ export default function Finance() {
   const [errors, setErrors] = useState({});
   const [deleteId, setDeleteId] = useState(null);
 
+  const load = async () => {
+    setLoading(true);
+    setProblem("");
+    const { data, error } = await supabase.from("transactions").select("*").order("date", { ascending: false });
+    if (error) setProblem("Could not load: " + error.message);
+    else setItems(data);
+    setLoading(false);
+  };
+
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(items));
-    } catch {
-      // Storage is blocked or full: changes last until refresh
-    }
-  }, [items]);
+    load();
+  }, []);
 
   const openForm = (data) => {
-    setForm(data);
+    setForm({ ...data, amount: String(data.amount) });
     setErrors({});
     window.scrollTo(0, 0);
   };
@@ -79,24 +51,43 @@ export default function Finance() {
     setForm(next);
   };
 
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
-    const clean = { ...form, title: form.title.trim() };
+    const title = form.title.trim();
     const found = {};
-    if (clean.title.length < 2) found.title = "Enter at least 2 characters.";
-    if (!clean.category) found.category = "Choose a category.";
-    if (!/^\d{1,10}$/.test(clean.amount) || Number(clean.amount) <= 0) found.amount = "Enter an amount above 0, digits only.";
-    if (!clean.date) found.date = "Choose a date.";
+    if (title.length < 2) found.title = "Enter at least 2 characters.";
+    if (!form.category) found.category = "Choose a category.";
+    if (!/^\d{1,10}$/.test(form.amount) || Number(form.amount) <= 0) found.amount = "Enter an amount above 0, digits only.";
+    if (!form.date) found.date = "Choose a date.";
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    if (clean.id) setItems(items.map((t) => (t.id === clean.id ? clean : t)));
-    else setItems([{ ...clean, id: Date.now() }, ...items]);
+    const row = { title, type: form.type, category: form.category, amount: Number(form.amount), date: form.date };
+    setBusy(true);
+    setProblem("");
+    const table = supabase.from("transactions");
+    const query = form.id ? table.update(row).eq("id", form.id) : table.insert(row);
+    const { data, error } = await query.select().single();
+    setBusy(false);
+    if (error) return setProblem("Could not save: " + error.message);
+
+    setItems((old) => (form.id ? old.map((t) => (t.id === data.id ? data : t)) : [data, ...old]));
     setForm(null);
     setSearch("");
     setType("All");
     setCategory("All");
     setMonth("All");
+  };
+
+  const remove = async (id) => {
+    setBusy(true);
+    setProblem("");
+    const { error } = await supabase.from("transactions").delete().eq("id", id);
+    setBusy(false);
+    setDeleteId(null);
+    if (error) return setProblem("Could not delete: " + error.message);
+    setItems((old) => old.filter((t) => t.id !== id));
+    if (form?.id === id) setForm(null);
   };
 
   const error = (name) => errors[name] && <span className="b-error">{errors[name]}</span>;
@@ -142,6 +133,13 @@ export default function Finance() {
         <button className="b-btn" onClick={() => openForm(empty)}>Add Transaction</button>
       </div>
 
+      {problem && (
+        <div className="d-card" role="alert">
+          <p className="b-error">{problem}</p>
+          <button className="b-btn soft" onClick={load}>Reload</button>
+        </div>
+      )}
+
       {form && (
         <form className="d-card b-form c-form" onSubmit={save} noValidate>
           <h2 className="d-heading">{form.id ? "Edit transaction" : "New transaction"}</h2>
@@ -164,7 +162,7 @@ export default function Finance() {
           {field("amount", "Amount (BDT)", "text", "numeric")}
           {field("date", "Date", "date")}
           <div className="b-actions">
-            <button className="b-btn" type="submit">Save transaction</button>
+            <button className="b-btn" type="submit" disabled={busy}>{busy ? "Saving..." : "Save transaction"}</button>
             <button className="b-btn soft" type="button" onClick={() => setForm(null)}>Cancel</button>
           </div>
         </form>
@@ -202,7 +200,8 @@ export default function Finance() {
 
       <div className="d-card">
         <h2 className="d-heading">Transaction history ({shown.length})</h2>
-        {shown.length === 0 && <p>No transactions found. Change your filters or add one.</p>}
+        {loading && <p>Loading transactions...</p>}
+        {!loading && !problem && shown.length === 0 && <p>No transactions found. Add one.</p>}
         {shown.map((t) => (
           <div className="f-item" key={t.id}>
             <div className="d-row">
@@ -214,7 +213,7 @@ export default function Finance() {
             <div className="b-actions">
               {deleteId === t.id ? (
                 <>
-                  <button className="b-btn danger" onClick={() => { setItems(items.filter((x) => x.id !== t.id)); if (form?.id === t.id) setForm(null); setDeleteId(null); }}>Yes, delete</button>
+                  <button className="b-btn danger" disabled={busy} onClick={() => remove(t.id)}>Yes, delete</button>
                   <button className="b-btn soft" onClick={() => setDeleteId(null)}>Keep</button>
                 </>
               ) : (
@@ -229,4 +228,4 @@ export default function Finance() {
       </div>
     </div>
   );
-}
+                                       }
