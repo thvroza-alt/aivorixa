@@ -4,6 +4,7 @@ import Brands from "./Brands.jsx";
 import Creators from "./Creators.jsx";
 import Campaigns from "./Campaigns.jsx";
 import Finance from "./Finance.jsx";
+import Analytics from "./Analytics.jsx";
 
 const pages = ["Overview", "Brands", "Creators", "Campaigns", "Finance", "Analytics", "AI Assistant", "Settings"];
 
@@ -82,6 +83,8 @@ export default function Dashboard() {
           <Campaigns />
         ) : page === "Finance" ? (
           <Finance />
+        ) : page === "Analytics" ? (
+          <Analytics />
         ) : page !== "Overview" ? (
           <div className="d-card">The {page} page is coming in a later step.</div>
         ) : (
@@ -145,4 +148,4 @@ export default function Dashboard() {
       </div>
     </div>
   );
-              }
+}
