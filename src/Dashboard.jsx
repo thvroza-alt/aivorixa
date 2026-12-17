@@ -1,6 +1,7 @@
 import { useState } from "react";
 import "./Dashboard.css";
 import Brands from "./Brands.jsx";
+import Creators from "./Creators.jsx";
 
 const pages = ["Overview", "Brands", "Creators", "Campaigns", "Finance", "Analytics", "AI Assistant", "Settings"];
 
@@ -73,6 +74,8 @@ export default function Dashboard() {
 
         {page === "Brands" ? (
           <Brands campaigns={campaigns} />
+        ) : page === "Creators" ? (
+          <Creators />
         ) : page !== "Overview" ? (
           <div className="d-card">The {page} page is coming in a later step.</div>
         ) : (
