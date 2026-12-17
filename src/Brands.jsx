@@ -1,42 +1,38 @@
 import { useEffect, useState } from "react";
+import { supabase } from "./supabase.js";
 import "./Brands.css";
 
-const KEY = "aivorixa-brands";
 const empty = { name: "", email: "", phone: "", website: "", description: "" };
 
-// DEMO DATA: not real companies or contacts
-const demoBrands = ["A", "B", "C", "D"].map((letter, i) => ({
-  id: i + 1,
-  name: "Demo Brand " + letter,
-  email: "brand" + letter.toLowerCase() + "@example.com",
-  phone: "+880 1000-00000" + (i + 1),
-  website: "https://example.com",
-  description: "Sample brand for testing.",
-}));
-
-function loadBrands() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    return Array.isArray(saved) ? saved : demoBrands;
-  } catch {
-    return demoBrands;
-  }
-}
-
-export default function Brands({ campaigns }) {
-  const [brands, setBrands] = useState(loadBrands);
+export default function Brands() {
+  const [brands, setBrands] = useState([]);
+  const [active, setActive] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
   const [deleteId, setDeleteId] = useState(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(brands));
-    } catch {
-      // Storage is blocked or full: changes last until refresh
+  const load = async () => {
+    setLoading(true);
+    setProblem("");
+    const [list, running] = await Promise.all([
+      supabase.from("brands").select("*").order("id", { ascending: false }),
+      supabase.from("campaigns").select("brand_id").eq("status", "Active"),
+    ]);
+    if (list.error || running.error) setProblem("Could not load: " + (list.error || running.error).message);
+    else {
+      setBrands(list.data);
+      setActive(running.data);
     }
-  }, [brands]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
 
   const openForm = (data) => {
     setForm(data);
@@ -46,34 +42,45 @@ export default function Brands({ campaigns }) {
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
-    const clean = { ...form };
-    Object.keys(empty).forEach((k) => (clean[k] = clean[k].trim()));
+    const clean = {};
+    Object.keys(empty).forEach((k) => (clean[k] = (form[k] || "").trim()));
 
     const found = {};
     if (clean.name.length < 2) found.name = "Enter at least 2 characters.";
-    else if (brands.some((b) => b.id !== clean.id && b.name.toLowerCase() === clean.name.toLowerCase()))
+    else if (brands.some((b) => b.id !== form.id && b.name.toLowerCase() === clean.name.toLowerCase()))
       found.name = "This brand name already exists.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) found.email = "Enter a valid email.";
     if (!/^\+?[0-9\s-]{7,18}$/.test(clean.phone)) found.phone = "Enter a valid phone number.";
     if (clean.website && !/^https?:\/\/[^\s]+\.[^\s]+$/.test(clean.website))
       found.website = "Start with https://, for example https://example.com";
     if (clean.description.length > 300) found.description = "Use 300 characters or fewer.";
-
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    if (clean.id) setBrands(brands.map((b) => (b.id === clean.id ? clean : b)));
-    else setBrands([{ ...clean, id: Date.now() }, ...brands]);
+    setBusy(true);
+    setProblem("");
+    const table = supabase.from("brands");
+    const query = form.id ? table.update(clean).eq("id", form.id) : table.insert(clean);
+    const { data, error } = await query.select().single();
+    setBusy(false);
+    if (error) return setProblem("Could not save: " + error.message);
+
+    setBrands((old) => (form.id ? old.map((b) => (b.id === data.id ? data : b)) : [data, ...old]));
     setForm(null);
     setSearch("");
   };
 
-  const remove = (id) => {
-    setBrands(brands.filter((b) => b.id !== id));
-    if (form && form.id === id) setForm(null);
+  const remove = async (id) => {
+    setBusy(true);
+    setProblem("");
+    const { error } = await supabase.from("brands").delete().eq("id", id);
+    setBusy(false);
     setDeleteId(null);
+    if (error) return setProblem("Could not delete: " + error.message);
+    setBrands((old) => old.filter((b) => b.id !== id));
+    if (form?.id === id) setForm(null);
   };
 
   const field = (name, label, type = "text") => (
@@ -93,6 +100,13 @@ export default function Brands({ campaigns }) {
         <button className="b-btn" onClick={() => openForm(empty)}>Add New Brand</button>
       </div>
 
+      {problem && (
+        <div className="d-card" role="alert">
+          <p className="b-error">{problem}</p>
+          <button className="b-btn soft" onClick={load}>Reload</button>
+        </div>
+      )}
+
       {form && (
         <form className="d-card b-form" onSubmit={save} noValidate>
           <h2 className="d-heading">{form.id ? "Edit brand" : "New brand"}</h2>
@@ -106,13 +120,14 @@ export default function Brands({ campaigns }) {
             {errors.description && <span className="b-error">{errors.description}</span>}
           </label>
           <div className="b-actions">
-            <button className="b-btn" type="submit">Save brand</button>
+            <button className="b-btn" type="submit" disabled={busy}>{busy ? "Saving..." : "Save brand"}</button>
             <button className="b-btn soft" type="button" onClick={() => setForm(null)}>Cancel</button>
           </div>
         </form>
       )}
 
-      {shown.length === 0 && <div className="d-card">No brands found. Try another name or add a brand.</div>}
+      {loading && <div className="d-card">Loading brands...</div>}
+      {!loading && !problem && shown.length === 0 && <div className="d-card">No brands found. Add your first brand.</div>}
 
       <div className="b-grid">
         {shown.map((b) => (
@@ -122,18 +137,16 @@ export default function Brands({ campaigns }) {
             <p>{b.phone}</p>
             {b.website && <p><a href={b.website} target="_blank" rel="noreferrer">Visit website</a></p>}
             {b.description && <small>{b.description}</small>}
-            <span className="d-badge b-count">
-              Active campaigns: {campaigns.filter((c) => c.brandId === b.id && c.status === "Active").length}
-            </span>
+            <span className="d-badge b-count">Active campaigns: {active.filter((c) => c.brand_id === b.id).length}</span>
             <div className="b-actions">
               {deleteId === b.id ? (
                 <>
-                  <button className="b-btn danger" onClick={() => remove(b.id)}>Yes, delete</button>
+                  <button className="b-btn danger" disabled={busy} onClick={() => remove(b.id)}>Yes, delete</button>
                   <button className="b-btn soft" onClick={() => setDeleteId(null)}>Keep</button>
                 </>
               ) : (
                 <>
-                  <button className="b-btn soft" onClick={() => openForm({ ...empty, ...b })}>Edit</button>
+                  <button className="b-btn soft" onClick={() => openForm({ ...b })}>Edit</button>
                   <button className="b-btn soft" onClick={() => setDeleteId(b.id)}>Delete</button>
                 </>
               )}
