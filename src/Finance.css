@@ -1,0 +1,8 @@
+.f-stats .d-stat:nth-child(3) { grid-column: 1 / -1; }
+.f-item { border-top: 1px solid #ede9fe; padding: 8px 0; overflow-wrap: anywhere; }
+.f-item .b-actions { margin-top: 4px; }
+.f-item .b-btn { padding: 6px 14px; font-size: 0.85rem; }
+@media (min-width: 860px) {
+  .f-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .f-stats .d-stat:nth-child(3) { grid-column: auto; }
+}
