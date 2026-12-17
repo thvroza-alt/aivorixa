@@ -1,50 +1,60 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase.js";
 import "./Creators.css";
 import "./Brands.css";
 import "./Analytics.css";
-
-// DEMO DATA, used only if a page has not saved anything yet
-const demoTransactions = [
-  ["07", 220000, 150000], ["08", 260000, 170000], ["09", 240000, 160000],
-  ["10", 310000, 190000], ["11", 360000, 220000], ["12", 410000, 250000],
-].flatMap(([m, income, expense]) => [
-  { date: `2026-${m}-10`, type: "Income", amount: income },
-  { date: `2026-${m}-20`, type: "Expense", amount: expense },
-]);
-const demoCampaigns = [
-  ["Winter Glow", "1", 150000, "2026-12-01", "2026-12-31", "Active", 70],
-  ["Campus Launch", "2", 90000, "2026-12-05", "2027-01-10", "Active", 45],
-  ["New Year Sale", "3", 120000, "2026-12-10", "2027-01-05", "Active", 20],
-  ["Autumn Stories", "4", 60000, "2026-10-01", "2026-11-15", "Completed", 100],
-].map(([name, creatorId, budget, start, end, status, progress], i) => ({ id: i + 1, name, creatorId, budget, start, end, status, progress }));
-const demoCreators = [1, 2, 3, 4].map((n) => ({ id: n, name: "Demo Creator " + n }));
-
-function load(key, fallback) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(saved) ? saved : fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 const money = (n) => (n < 0 ? "−" : "") + "৳" + Math.abs(n).toLocaleString("en-IN");
 const label = (m) => new Date(m + "-01T00:00:00").toLocaleString("en-GB", { month: "short", year: "2-digit" });
 const sum = (list, key) => list.reduce((s, x) => s + Number(x[key]), 0);
 const average = (list) => (list.length ? Math.round(sum(list, "progress") / list.length) : 0);
+const nextMonth = (m) => {
+  const [y, n] = m.split("-").map(Number);
+  return n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, "0")}`;
+};
 
 export default function Analytics() {
-  const [transactions] = useState(() => load("aivorixa-transactions", demoTransactions));
-  const [campaigns] = useState(() => load("aivorixa-campaigns", demoCampaigns));
-  const [creators] = useState(() => load("aivorixa-creators", demoCreators));
+  const [records, setRecords] = useState(null);
+  const [problem, setProblem] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [picked, setPicked] = useState("");
 
-  const allMonths = [...new Set([
-    ...transactions.map((t) => t.date.slice(0, 7)),
-    ...campaigns.map((c) => c.start.slice(0, 7)),
-  ])].sort();
+  const load = async () => {
+    setProblem("");
+    const results = await Promise.all([
+      supabase.from("transactions").select("*"),
+      supabase.from("campaigns").select("*"),
+      supabase.from("creators").select("id, name"),
+    ]);
+    const failed = results.find((r) => r.error);
+    if (failed) setProblem("Could not load: " + failed.error.message);
+    else setRecords({ transactions: results[0].data, campaigns: results[1].data, creators: results[2].data });
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  if (problem)
+    return (
+      <div className="d-card" role="alert">
+        <p>{problem}</p>
+        <button className="b-btn" onClick={load}>Reload</button>
+      </div>
+    );
+  if (!records) return <div className="d-card">Loading analytics...</div>;
+
+  const { transactions, campaigns, creators } = records;
+
+  // Every month from the first record to the last, including empty ones
+  const found = [...transactions.map((t) => t.date), ...campaigns.map((c) => c.start_date)]
+    .map((d) => d.slice(0, 7))
+    .sort();
+  const allMonths = [];
+  if (found.length) {
+    for (let m = found[0]; m <= found[found.length - 1]; m = nextMonth(m)) allMonths.push(m);
+  }
   const start = from || allMonths[0] || "";
   const end = to || allMonths[allMonths.length - 1] || "";
 
@@ -65,13 +75,12 @@ export default function Analytics() {
   const height = (n) => ({ height: (Math.abs(n) / highest) * 100 + "%" });
 
   const inRange = campaigns.filter(
-    (c) => (!to || c.start.slice(0, 7) <= to) && (!from || c.end.slice(0, 7) >= from)
+    (c) => (!to || c.start_date.slice(0, 7) <= to) && (!from || c.end_date.slice(0, 7) >= from)
   );
   const completed = inRange.filter((c) => c.status === "Completed").length;
-
   const performance = creators
     .map((p) => {
-      const list = inRange.filter((c) => String(c.creatorId) === String(p.id));
+      const list = inRange.filter((c) => c.creator_id === p.id);
       return {
         id: p.id, name: p.name, count: list.length, budget: sum(list, "budget"),
         done: list.filter((c) => c.status === "Completed").length, progress: average(list),
@@ -93,7 +102,7 @@ export default function Analytics() {
   const chart = (title, bars) => (
     <div className="d-card">
       <h2 className="d-heading">{title}</h2>
-      {shown.length === 0 && <p>No data for these dates.</p>}
+      {shown.length === 0 && <p>No data yet. Add transactions in Finance.</p>}
       <div className="a-scroll">
         {shown.map((d) => (
           <button key={d.m} className={current?.m === d.m ? "a-col on" : "a-col"} onClick={() => setPicked(d.m)}>
@@ -159,4 +168,4 @@ export default function Analytics() {
       </div>
     </div>
   );
-    }
+            }
