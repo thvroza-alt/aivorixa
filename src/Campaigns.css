@@ -1,0 +1,6 @@
+.m-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.m-budget { display: block; font: 800 1.5rem "Bricolage Grotesque", sans-serif; color: #6d28d9; margin-top: 8px; }
+.m-status { display: inline-block; margin-bottom: 8px; }
+.m-status.Active { background: #d1fae5; color: #065f46; }
+.m-status.Completed { background: #dbeafe; color: #1e40af; }
+.m-status.Cancelled { background: #ffe4e6; color: #9f1239; }
