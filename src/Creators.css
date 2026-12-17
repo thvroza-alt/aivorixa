@@ -1,0 +1,4 @@
+.c-form select, .c-filter { width: 100%; padding: 13px; border: 1px solid #c4b5fd; border-radius: 12px; background: #fff; color: #241b3a; font: inherit; }
+.b-tools .c-filter { flex: 1 1 160px; width: auto; }
+.c-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.c-followers { display: block; font: 800 1.5rem "Bricolage Grotesque", sans-serif; color: #6d28d9; }
