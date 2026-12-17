@@ -1,36 +1,35 @@
 import { useState } from "react";
+import { supabase } from "./supabase.js";
 import "./Brands.css";
 import "./Settings.css";
 
 const KEY = "aivorixa-settings";
-const DATA_KEYS = ["aivorixa-brands", "aivorixa-creators", "aivorixa-campaigns", "aivorixa-transactions", KEY, "aivorixa-theme"];
-
-// DEMO DATA
+const TABLES = ["brands", "creators", "campaigns", "transactions"];
 const defaults = {
   agencyName: "AIVORIXA", logo: "", agencyEmail: "hello@example.com", agencyPhone: "+880 1000-000000", website: "https://example.com",
   userName: "Demo Admin", userEmail: "admin@example.com", userPhone: "+880 1000-000001",
   notifyCampaigns: true, notifyPayments: true, notifyWeekly: false,
 };
 
-function read(key) {
+function readSettings() {
   try {
-    return JSON.parse(localStorage.getItem(key));
+    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY)) };
   } catch {
-    return null;
+    return defaults;
   }
 }
 
 export default function Settings({ theme, setTheme }) {
-  const [saved, setSaved] = useState(() => ({ ...defaults, ...read(KEY) }));
+  const [saved, setSaved] = useState(readSettings);
   const [form, setForm] = useState(saved);
   const [editing, setEditing] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const store = (next) => {
     setSaved(next);
-    setForm(next);
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
       setMessage("Settings saved in this browser.");
@@ -58,6 +57,7 @@ export default function Settings({ theme, setTheme }) {
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     store(clean);
+    setForm(clean);
     setEditing(false);
   };
 
@@ -65,6 +65,52 @@ export default function Settings({ theme, setTheme }) {
     setForm(saved);
     setErrors({});
     setEditing(false);
+  };
+
+  const backup = async () => {
+    const results = await Promise.all(TABLES.map((t) => supabase.from(t).select("*").order("id")));
+    const failed = results.find((r) => r.error);
+    if (failed) throw new Error(failed.error.message);
+    const records = Object.fromEntries(TABLES.map((t, i) => [t, results[i].data]));
+    return JSON.stringify({ ...records, settings: saved }, null, 2);
+  };
+
+  const exportData = async (copy) => {
+    setBusy(true);
+    setMessage("Preparing your data...");
+    try {
+      const text = await backup();
+      if (copy) {
+        await navigator.clipboard.writeText(text);
+        setMessage("JSON copied.");
+      } else {
+        const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "aivorixa-data.json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setMessage("Download started. If no file appears, open the site in Chrome or use Copy JSON.");
+      }
+    } catch (err) {
+      setMessage("Export failed: " + err.message);
+    }
+    setBusy(false);
+  };
+
+  const reset = () => {
+    try {
+      localStorage.removeItem(KEY);
+      setSaved(defaults);
+      setForm(defaults);
+      setTheme("light");
+      setEditing(false);
+      setErrors({});
+      setMessage("Settings reset. Your database records were not touched.");
+    } catch {
+      setMessage("This browser blocked the reset.");
+    }
+    setConfirmReset(false);
   };
 
   const field = (name, label, type = "text") => (
@@ -85,42 +131,6 @@ export default function Settings({ theme, setTheme }) {
       {label}
     </label>
   );
-
-  const backup = () => JSON.stringify(Object.fromEntries(DATA_KEYS.map((k) => [k, read(k)])), null, 2);
-
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([backup()], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "aivorixa-data.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage("Download started. If no file appears, open the site in Chrome or use Copy JSON.");
-  };
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(backup());
-      setMessage("JSON copied.");
-    } catch {
-      setMessage("Copy failed in this browser.");
-    }
-  };
-
-  const reset = () => {
-    try {
-      DATA_KEYS.forEach((k) => localStorage.removeItem(k));
-      setSaved(defaults);
-      setForm(defaults);
-      setTheme("light");
-      setEditing(false);
-      setErrors({});
-      setMessage("Demo data has been reset.");
-    } catch {
-      setMessage("This browser blocked the reset.");
-    }
-    setConfirmReset(false);
-  };
 
   return (
     <div>
@@ -171,20 +181,20 @@ export default function Settings({ theme, setTheme }) {
 
       <div className="d-card">
         <h2 className="d-heading">Data management</h2>
-        <small>The export holds data saved in this browser. Pages you never opened show as null.</small>
+        <small>Export includes your database records (up to 1,000 per table) and these settings.</small>
         <div className="b-actions">
-          <button className="b-btn" onClick={download}>Export as JSON</button>
-          <button className="b-btn soft" onClick={copy}>Copy JSON</button>
+          <button className="b-btn" disabled={busy} onClick={() => exportData(false)}>Export as JSON</button>
+          <button className="b-btn soft" disabled={busy} onClick={() => exportData(true)}>Copy JSON</button>
           {confirmReset ? (
             <>
-              <button className="b-btn danger" onClick={reset}>Yes, erase my changes</button>
-              <button className="b-btn soft" onClick={() => setConfirmReset(false)}>Keep data</button>
+              <button className="b-btn danger" onClick={reset}>Yes, reset settings</button>
+              <button className="b-btn soft" onClick={() => setConfirmReset(false)}>Keep them</button>
             </>
           ) : (
-            <button className="b-btn soft" onClick={() => setConfirmReset(true)}>Reset demo data</button>
+            <button className="b-btn soft" onClick={() => setConfirmReset(true)}>Reset settings</button>
           )}
         </div>
       </div>
     </div>
   );
-  }
+}
