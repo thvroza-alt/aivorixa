@@ -1,0 +1,17 @@
+.t-logo { width: 72px; height: 72px; object-fit: contain; border-radius: 14px; border: 1px solid #c4b5fd; }
+.t-check { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.t-check input { width: 20px; height: 20px; accent-color: #6d28d9; }
+.b-form input:disabled { opacity: 0.7; }
+
+/* Dark theme (dashboard only) */
+.d-app.dark { background: #120a24; color: #ede9fe; color-scheme: dark; }
+.d-app.dark .d-card { background: #1f1438; border-color: #3b2a66; }
+.d-app.dark .d-stat:nth-child(3) { background: linear-gradient(135deg, #6d28d9, #2e1065); }
+.d-app.dark .s-note { background: #2e1d55; color: #ede9fe; }
+.d-app.dark h1.d-title, .d-app.dark h2, .d-app.dark h3, .d-app.dark .d-stat b, .d-app.dark .b-card a, .d-app.dark .c-followers, .d-app.dark .m-budget { color: #ddd6fe; }
+.d-app.dark .d-card small, .d-app.dark small { color: #b7acd6; }
+.d-app.dark input, .d-app.dark select, .d-app.dark textarea, .d-app.dark .s-chip:not(.on) { background: #170e2d; color: #ede9fe; border-color: #4c3a80; }
+.d-app.dark .a-col { color: #ede9fe; }
+.d-app.dark .a-col.on, .d-app.dark .d-track { background: #3b2a66; }
+.d-app.dark .d-in { color: #6ee7b7; }
+.d-app.dark .d-out, .d-app.dark .b-error { color: #fda4af; }
