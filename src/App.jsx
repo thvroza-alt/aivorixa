@@ -21,8 +21,8 @@ export default function App() {
     setMenuOpen(false);
     setNotice(text);
   };
-  const login = () => demo("Login is coming in a later step.");
-  const signup = () => demo("Sign up is coming in a later step.");
+  const login = () => (window.location.hash = "#login");
+  const signup = () => (window.location.hash = "#signup");
 
   return (
     <>
