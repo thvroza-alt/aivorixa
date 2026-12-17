@@ -1,0 +1,6 @@
+.s-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.s-chip { background: #fff; color: #5b21b6; border: 1px solid #c4b5fd; border-radius: 20px; padding: 8px 14px; font-weight: 600; }
+.s-chip.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+.s-note { background: #ede9fe; color: #3b1285; }
+.s-result { border-top: 1px solid #ede9fe; padding: 12px 0; white-space: pre-line; overflow-wrap: anywhere; }
+.s-result button { display: block; margin-top: 8px; padding: 7px 14px; }
