@@ -1,0 +1,10 @@
+.a-scroll { display: flex; gap: 6px; overflow-x: auto; margin: 12px 0; }
+.a-col { flex: 1 0 46px; background: none; border: 0; border-radius: 10px; padding: 4px 2px; color: #241b3a; }
+.a-col.on { background: #ede9fe; }
+.a-bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 140px; }
+.a-bar { display: block; width: 14px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #8b5cf6, #5b21b6); }
+.a-bar.expense { background: #c4b5fd; }
+.a-bar.profit { background: #10b981; }
+.a-bar.loss { background: #e11d48; }
+.a-col small { display: block; font-size: 0.72rem; }
+.a-item { border-top: 1px solid #ede9fe; padding: 8px 0; overflow-wrap: anywhere; }
