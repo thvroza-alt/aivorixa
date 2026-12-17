@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./Dashboard.css";
+import Brands from "./Brands.jsx";
 
 const pages = ["Overview", "Brands", "Creators", "Campaigns", "Finance", "Analytics", "AI Assistant", "Settings"];
 
@@ -21,10 +22,10 @@ const transactions = [
 ];
 
 const campaigns = [
-  { id: 1, name: "Winter Glow", brand: "Demo Brand A", progress: 70, status: "Active" },
-  { id: 2, name: "Campus Launch", brand: "Demo Brand B", progress: 45, status: "Active" },
-  { id: 3, name: "New Year Sale", brand: "Demo Brand C", progress: 20, status: "Active" },
-  { id: 4, name: "Autumn Stories", brand: "Demo Brand D", progress: 100, status: "Completed" },
+  { id: 1, brandId: 1, name: "Winter Glow", brand: "Demo Brand A", progress: 70, status: "Active" },
+  { id: 2, brandId: 2, name: "Campus Launch", brand: "Demo Brand B", progress: 45, status: "Active" },
+  { id: 3, brandId: 3, name: "New Year Sale", brand: "Demo Brand C", progress: 20, status: "Active" },
+  { id: 4, brandId: 4, name: "Autumn Stories", brand: "Demo Brand D", progress: 100, status: "Completed" },
 ];
 
 const money = (n) => "৳" + n.toLocaleString("en-IN");
@@ -70,7 +71,9 @@ export default function Dashboard() {
         </div>
         <h1 className="d-title">{page}</h1>
 
-        {page !== "Overview" ? (
+        {page === "Brands" ? (
+          <Brands campaigns={campaigns} />
+        ) : page !== "Overview" ? (
           <div className="d-card">The {page} page is coming in a later step.</div>
         ) : (
           <>
