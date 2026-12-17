@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./Dashboard.css";
 import Brands from "./Brands.jsx";
 import Creators from "./Creators.jsx";
@@ -6,6 +6,7 @@ import Campaigns from "./Campaigns.jsx";
 import Finance from "./Finance.jsx";
 import Analytics from "./Analytics.jsx";
 import AIAssistant from "./AIAssistant.jsx";
+import Settings from "./Settings.jsx";
 
 const pages = ["Overview", "Brands", "Creators", "Campaigns", "Finance", "Analytics", "AI Assistant", "Settings"];
 
@@ -38,6 +39,21 @@ const money = (n) => "৳" + n.toLocaleString("en-IN");
 export default function Dashboard() {
   const [page, setPage] = useState("Overview");
   const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("aivorixa-theme") === '"dark"' ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("aivorixa-theme", JSON.stringify(theme));
+    } catch {
+      // Theme lasts until refresh
+    }
+  }, [theme]);
 
   const revenue = months.reduce((sum, m) => sum + m.revenue, 0);
   const expenses = months.reduce((sum, m) => sum + m.expenses, 0);
@@ -57,7 +73,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="d-app">
+    <div className={theme === "dark" ? "d-app dark" : "d-app"}>
       <aside className={open ? "d-side open" : "d-side"}>
         <div className="d-logo">AIVORIXA</div>
         {pages.map((name) => (
@@ -88,8 +104,8 @@ export default function Dashboard() {
           <Analytics />
         ) : page === "AI Assistant" ? (
           <AIAssistant />
-        ) : page !== "Overview" ? (
-          <div className="d-card">The {page} page is coming in a later step.</div>
+        ) : page === "Settings" ? (
+          <Settings theme={theme} setTheme={setTheme} />
         ) : (
           <>
             <div className="d-stats">
