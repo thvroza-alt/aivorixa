@@ -1,0 +1,44 @@
+.d-app { min-height: 100vh; background: #f7f5ff; }
+.d-side { position: fixed; top: 0; bottom: 0; left: 0; width: 240px; z-index: 5; display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; overflow-y: auto; background: linear-gradient(180deg, #2e1065, #1e0a45); color: #ede9fe; transform: translateX(-100%); visibility: hidden; transition: 0.25s; }
+.d-side.open { transform: translateX(0); visibility: visible; }
+.d-logo { font: 800 1.4rem "Bricolage Grotesque", sans-serif; padding: 0 12px 18px; color: #fff; }
+.d-item { text-align: left; background: none; border: 0; border-radius: 12px; padding: 11px 12px; color: #ddd6fe; }
+.d-item.active { background: #6d28d9; color: #fff; box-shadow: 0 0 18px #7c3aed; }
+.d-shade { position: fixed; inset: 0; z-index: 4; background: rgba(20, 8, 45, 0.5); }
+.d-main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+.d-top { display: flex; justify-content: space-between; align-items: center; }
+.d-menu { background: #6d28d9; color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; }
+.d-badge { background: #ede9fe; color: #5b21b6; border-radius: 20px; padding: 3px 12px; font-size: 0.8rem; font-weight: 600; }
+h1.d-title { font-size: 2rem; color: #2e1065; margin: 14px 0; line-height: 1.2; }
+h2.d-heading { font-size: 1.15rem; margin-bottom: 10px; }
+.d-card { background: #fff; border: 1px solid #ddd6fe; border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(109, 40, 217, 0.08); min-width: 0; }
+.d-card small { display: block; color: #6b6383; }
+.d-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.d-stat { margin: 0; padding: 14px; }
+.d-stat span { font-size: 0.85rem; }
+.d-stat b { display: block; font-size: 1.25rem; color: #5b21b6; }
+.d-stat:nth-child(3) { background: linear-gradient(135deg, #6d28d9, #3b1285); color: #fff; }
+.d-stat:nth-child(3) b, .d-stat:nth-child(3) small { color: #fff; }
+.d-legend { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.d-legend i { width: 10px; height: 10px; border-radius: 3px; background: #6d28d9; }
+.d-legend i.light { background: #c4b5fd; margin-left: 10px; }
+.d-chart { display: flex; gap: 8px; margin: 14px 0; }
+.d-month { flex: 1; text-align: center; }
+.d-bars { height: 160px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.d-bars div { width: 40%; max-width: 22px; background: #6d28d9; border-radius: 6px 6px 0 0; }
+.d-bars div.light { background: #c4b5fd; }
+.d-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
+.d-in { color: #047857; white-space: nowrap; }
+.d-out { color: #be123c; white-space: nowrap; }
+.d-campaign { border-top: 1px solid #ede9fe; padding: 6px 0; }
+.d-track { height: 8px; background: #ede9fe; border-radius: 8px; overflow: hidden; }
+.d-track div { height: 100%; background: linear-gradient(90deg, #6d28d9, #a78bfa); }
+.d-open { position: fixed; right: 16px; bottom: 90px; z-index: 2; background: #2e1065; color: #fff; border-radius: 30px; padding: 12px 20px; box-shadow: 0 6px 20px rgba(46, 16, 101, 0.4); }
+
+@media (min-width: 860px) {
+  .d-side { transform: none; visibility: visible; }
+  .d-main { margin-left: 240px; padding: 28px; }
+  .d-menu, .d-shade { display: none; }
+  .d-stats { grid-template-columns: repeat(4, 1fr); }
+  .d-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+}
