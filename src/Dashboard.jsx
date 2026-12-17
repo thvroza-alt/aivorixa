@@ -51,7 +51,6 @@ export default function Dashboard() {
       <div className="d-main">
         <div className="d-top">
           <button className="d-menu" onClick={() => setOpen(true)}>Menu</button>
-          {page === "Analytics" && <span className="d-badge">Not connected yet</span>}
         </div>
         <h1 className="d-title">{page}</h1>
 
