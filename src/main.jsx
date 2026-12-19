@@ -1,29 +1,11 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
-import "./Auth.css";
+import Dashboard from "./Dashboard.jsx";
+import Auth from "./Auth.jsx";
+import ResetPassword from "./ResetPassword.jsx";
 import { supabase, isRecovery, setRecovery, linkError, linkCheck } from "./supabase.js";
-
-// These load only when someone opens login, the dashboard or a reset link
-const Dashboard = lazy(() => import("./Dashboard.jsx"));
-const Auth = lazy(() => import("./Auth.jsx"));
-const ResetPassword = lazy(() => import("./ResetPassword.jsx"));
-
-const wait = <p style={{ padding: 20 }}>Loading...</p>;
-
-const openLink = {
-  position: "fixed",
-  right: 16,
-  bottom: 90,
-  zIndex: 2,
-  background: "#2e1065",
-  color: "#fff",
-  borderRadius: 30,
-  padding: "12px 20px",
-  fontWeight: 600,
-  boxShadow: "0 6px 20px rgba(46, 16, 101, 0.4)",
-};
 
 function Root() {
   const [hash, setHash] = useState(window.location.hash);
@@ -67,26 +49,15 @@ function Root() {
   if (resetting) {
     if (!supabase) return <p style={{ padding: 20 }}>Supabase variables are missing in Vercel. Add them and redeploy.</p>;
     const resetSession = linkFailed === undefined ? undefined : linkError || linkFailed ? null : session;
-    return (
-      <Suspense fallback={wait}>
-        <ResetPassword session={resetSession} onFinish={finishReset} />
-      </Suspense>
-    );
+    return <ResetPassword session={resetSession} onFinish={finishReset} />;
   }
 
   if (["#dashboard", "#login", "#signup"].includes(hash)) {
-    if (session === undefined) return wait;
-    if (!session)
-      return (
-        <Suspense fallback={wait}>
-          <Auth key={hash} mode={hash === "#signup" ? "signup" : "login"} />
-        </Suspense>
-      );
+    if (session === undefined) return <p style={{ padding: 20 }}>Loading...</p>;
+    if (!session) return <Auth key={hash} mode={hash === "#signup" ? "signup" : "login"} />;
     return (
       <>
-        <Suspense fallback={wait}>
-          <Dashboard />
-        </Suspense>
+        <Dashboard />
         <button className="l-logout" onClick={logout}>Log out</button>
       </>
     );
@@ -95,7 +66,7 @@ function Root() {
   return (
     <>
       <App />
-      <a href="#dashboard" style={openLink}>Open dashboard</a>
+      <a className="d-open" href="#dashboard">Open dashboard</a>
     </>
   );
 }
