@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://aivorixa.vercel.app/sitemap.xml
